@@ -87,7 +87,8 @@ test('edge-browser: invalid seed preserves experiment, keyboard tabs, six contro
   await p.locator('#tab-hunt').click();assert.equal(await p.locator('#huntRate').textContent(),'79 / 160');
   await p.locator('#huntCorrection').selectOption('bonferroni');assert.equal(await p.locator('#huntRate').textContent(),'3 / 160');
   const before=await p.locator('#huntEvidence').textContent();
-  await p.locator('#trialSeed').fill('4294967296');await p.locator('#replaySeed').click();
+  await p.locator('#trialSeed').fill('4294967296');await p.locator('#trialSeed').press('Enter');
+  assert.equal(await p.locator('#trialSeed').getAttribute('aria-invalid'),'true');
   assert.equal(await p.locator('#huntEvidence').textContent(),before);
   await p.locator('#tab-hunt').press('Home');assert.equal(await p.evaluate(()=>document.activeElement.id),'tab-axis');
   await p.locator('#tab-axis').press('End');assert.equal(await p.evaluate(()=>document.activeElement.id),'tab-interval');

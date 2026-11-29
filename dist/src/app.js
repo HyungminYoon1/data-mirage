@@ -52,7 +52,14 @@ function render(){renderAxis();renderSample();renderSimpson();investigations.ren
 function replay(input){const nextSeed=seedNumber(input.seed);seed=nextSeed;sample=samplePopulation(data,size,mode,seed);investigations.setSeed(seed);$("#trialSeed").value=seed;$("#trialSeed").removeAttribute("aria-invalid");$("#seedStatus").textContent="현재 시드 "+seed;render();return summary();}
 function resample(){return replay({seed:randomSeed()});}
 for(const tab of document.querySelectorAll("[data-case]")){tab.addEventListener("click",()=>selectCase(tab.dataset.case));tab.addEventListener("keydown",e=>{const i=CASES.indexOf(active);let next;if(e.key==="ArrowRight")next=CASES[(i+1)%CASES.length];if(e.key==="ArrowLeft")next=CASES[(i+CASES.length-1)%CASES.length];if(e.key==="Home")next=CASES[0];if(e.key==="End")next=CASES.at(-1);if(next){e.preventDefault();selectCase(next);$("#tab-"+next).focus();}});}
-$("#replaySeed").addEventListener("click",()=>{try{replay({seed:Number($("#trialSeed").value)});}catch{$("#trialSeed").setAttribute("aria-invalid","true");$("#seedStatus").textContent="시드는 1부터 4294967295까지의 정수여야 합니다. 기존 실험은 유지됩니다.";}});
+$("#seed-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  try{replay({seed:Number($("#trialSeed").value)});}
+  catch{
+    $("#trialSeed").setAttribute("aria-invalid","true");
+    $("#seedStatus").textContent="시드는 1부터 4294967295까지의 정수여야 합니다. 기존 실험은 유지됩니다.";
+  }
+});
 $("#newTrial").addEventListener("click",resample);
 $("#baseline").addEventListener("input",e=>configure({baseline:Number(e.target.value)}));
 for(const b of document.querySelectorAll("[data-answer]"))b.addEventListener("click",()=>{for(const item of document.querySelectorAll("[data-answer]"))item.setAttribute("aria-pressed",String(item===b));$("#answerFeedback").textContent=b.dataset.answer==="7.7"?"맞습니다. (56 − 52) ÷ 52 × 100 ≈ 7.7%. 축을 바꿔도 증가율은 변하지 않습니다.":"막대의 높이가 아니라 원래 값을 비교합니다. (56 − 52) ÷ 52 × 100을 계산해 보세요.";});
