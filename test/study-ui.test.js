@@ -45,3 +45,33 @@ test('edge DOM double: review retains twelve recent solutions and next resets sc
   assert.match(a.stats(),/13문제 제출/);
 });
 
+
+test('changing type or level can be cancelled without replacing answers or notes',t=>{
+  const a=setup(t),[level,type]=a.root.querySelectorAll('select'),memo=a.root.querySelectorAll('textarea')[0];
+  const old=globalThis.confirm;
+  t.after(()=>{if(old===undefined)delete globalThis.confirm;else globalThis.confirm=old;});
+  let prompts=0;
+  globalThis.confirm=()=>{prompts++;return false;};
+  const original=a.prompt();
+  memo.value='중간 계산';
+  type.value=type.children[1].value;type.events.change();
+  assert.equal(type.value,'mix');
+  a.inputs()[0].value='1/3';level.value='0';level.events.change();
+  assert.equal(String(level.value),'1');assert.equal(a.inputs()[0].value,'1/3');
+  assert.equal(memo.value,'중간 계산');assert.equal(a.prompt(),original);
+  memo.value='';a.button('새 문제').click();
+  assert.equal(prompts,3);assert.equal(a.prompt(),original);
+  globalThis.confirm=()=>true;
+  a.button('새 문제').click();assert.notEqual(a.prompt(),original);
+});
+
+test('changing the type protects a memo written after grading',t=>{
+  const a=setup(t),type=a.root.querySelectorAll('select')[1],memo=a.root.querySelectorAll('textarea')[0];
+  const old=globalThis.confirm;
+  t.after(()=>{if(old===undefined)delete globalThis.confirm;else globalThis.confirm=old;});
+  a.inputs().forEach(i=>i.value='999');a.submit();
+  memo.value='나중에 풀 때 참고';globalThis.confirm=()=>false;
+  type.value=type.children[1].value;type.events.change();
+  assert.equal(memo.value,'나중에 풀 때 참고');
+  assert.equal(type.value,'mix');
+});
