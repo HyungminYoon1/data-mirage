@@ -1,14 +1,50 @@
 import {exercise,submitExercise,awardAchievement,ACHIEVEMENTS} from "./exercises.js";
-import {browserStorage,readAchievements,saveAchievements,clearAchievements,syncSummary} from "./progress.js";
+import {OWN_KEY,browserStorage,readAchievements,saveAchievements,clearAchievements,syncSummary} from "./progress.js";
+
+function confirmRemoval(message, remove) {
+  if (!window.HTMLDialogElement?.prototype.showModal) {
+    if (window.confirm(message)) remove();
+    return;
+  }
+  const dialog = document.createElement("dialog");
+  dialog.setAttribute("aria-labelledby", "removal-question");
+  const question = document.createElement("p");
+  question.id = "removal-question";
+  question.textContent = message;
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "취소";
+  cancel.autofocus = true;
+  cancel.onclick = () => dialog.close();
+  const accept = document.createElement("button");
+  accept.type = "button";
+  accept.textContent = "전체 삭제";
+  accept.onclick = () => { dialog.close(); remove(); };
+  dialog.append(question, cancel, accept);
+  document.body.append(dialog);
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  dialog.showModal();
+}
+
 
 const $=s=>document.querySelector(s);
 export function createExercises(randomSeed) {
   const storage=browserStorage(),loaded=readAchievements(storage);
-  let completed=loaded.completed,challenge=null,outcome=null,active="axis";
+  let valid=loaded.valid,completed=loaded.completed,challenge=null,outcome=null,active="axis";
   if(loaded.valid)syncSummary(storage);
   function recordStatus(){
+    $("#clearProgress").disabled=!storage || (!completed.length && valid);
     $("#exerciseProgress").textContent=`기기에 기록된 항목 ${completed.length}/${ACHIEVEMENTS.length}`;
   }
+  function refresh() {
+    const latest = readAchievements(storage);
+    valid = latest.valid;
+    completed = latest.completed;
+    recordStatus();
+  }
+  window.addEventListener("storage", e => { if (e.key === OWN_KEY || e.key === null) refresh(); });
+  window.addEventListener("focus", refresh);
+  window.addEventListener("pageshow", refresh);
   function reset(){
     challenge=null;outcome=null;$("#exerciseForm").hidden=true;
     $("#exerciseResult").textContent="";$("#exerciseInput").value="";
@@ -28,8 +64,9 @@ export function createExercises(randomSeed) {
       $("#exerciseInput").removeAttribute("aria-invalid");
       $("#submitExercise").disabled=true;$("#exerciseInput").disabled=true;
       let message=(outcome.correct?"맞습니다. ":"오답입니다. ")+outcome.explanation;
+      refresh();
       if(outcome.correct&&!completed.includes(active)){
-        const next=awardAchievement(completed,outcome),saved=saveAchievements(storage,next);
+        const next=awardAchievement([],outcome),saved=saveAchievements(storage,next);
         if(saved.durable){completed=readAchievements(storage).completed;message+=" 항목을 기록했습니다.";}
         else message+=" 기기에 저장할 수 없습니다.";
         if(saved.durable&&!saved.summary)message+=" 갤러리 요약을 저장할 수 없습니다.";
@@ -41,9 +78,19 @@ export function createExercises(randomSeed) {
     }
   });
   $("#clearProgress").addEventListener("click",()=>{
-    const cleared=clearAchievements(storage);reset();
-    if(cleared.durable)completed=[];recordStatus();
-    $("#exerciseResult").textContent=cleared.durable?(cleared.summary?"이 앱의 기록을 지웠습니다.":"문제 기록은 지웠으나 갤러리 요약을 갱신할 수 없습니다."):"기기 기록에 접근할 수 없습니다.";
+    refresh();
+    const before=JSON.stringify({valid,completed});
+    const label=valid?`실험 완료 기록 ${completed.length}개`:"읽을 수 없는 완료 기록";
+    confirmRemoval(label+" 전체를 지울까요?",()=>{
+      refresh();
+      if (before!==JSON.stringify({valid,completed})) {
+        $("#exerciseResult").textContent="기록이 변경되어 삭제하지 않았습니다.";
+        return;
+      }
+      const cleared=clearAchievements(storage);reset();
+      refresh();
+      $("#exerciseResult").textContent=cleared.durable?(cleared.summary?"이 앱의 기록을 지웠습니다.":"문제 기록은 지웠으나 갤러리 요약을 갱신할 수 없습니다."):"기기 기록에 접근할 수 없습니다.";
+    });
   });
   recordStatus();
   return {select};

@@ -111,7 +111,7 @@ test('edge-browser: first wrong exercise closes, new correct award reloads, clea
   await p.locator('#exerciseInput').fill(String(Math.sign(Number(matches[1][1]))));await p.locator('#exerciseInput').press('Enter');
   assert.match(await p.locator('#exerciseProgress').textContent(),/1\/6/);
   await p.reload();assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('data-mirage-achievements-v1'))).completed.length,1);
-  await p.getByRole('button',{name:'보조 실험 ↗',exact:true}).click();await p.locator('#clearProgress').click();
+  await p.getByRole('button',{name:'보조 실험 ↗',exact:true}).click();await p.locator('#clearProgress').click(); await p.locator("dialog[open] button").last().click();
   const summary=JSON.parse(await p.evaluate(()=>localStorage.getItem('web-lab-progress-v1')));
   assert.deepEqual(summary.apps['think-forge'],{completed:2,total:48,updatedAt:'2026-10-09T00:00:00.000Z'});assert.equal(Object.hasOwn(summary.apps,'data-mirage'),false);
 });
