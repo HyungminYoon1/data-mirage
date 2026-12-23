@@ -51,7 +51,7 @@ function renderSimpson(){
 function render(){renderAxis();renderSample();renderSimpson();investigations.render(active);}
 function replay(input){const nextSeed=seedNumber(input.seed);seed=nextSeed;sample=samplePopulation(data,size,mode,seed);investigations.setSeed(seed);$("#trialSeed").value=seed;$("#trialSeed").removeAttribute("aria-invalid");$("#seedStatus").textContent="현재 시드 "+seed;render();return summary();}
 function resample(){return replay({seed:randomSeed()});}
-for(const tab of document.querySelectorAll("[data-case]")){tab.addEventListener("click",()=>selectCase(tab.dataset.case));tab.addEventListener("keydown",e=>{const i=CASES.indexOf(active);let next;if(e.key==="ArrowRight")next=CASES[(i+1)%CASES.length];if(e.key==="ArrowLeft")next=CASES[(i+CASES.length-1)%CASES.length];if(e.key==="Home")next=CASES[0];if(e.key==="End")next=CASES.at(-1);if(next){e.preventDefault();selectCase(next);$("#tab-"+next).focus();}});}
+for(const tab of document.querySelectorAll("[data-case]")){tab.addEventListener("click",()=>selectCase(tab.dataset.case));tab.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;const i=CASES.indexOf(active);let next;if(e.key==="ArrowRight")next=CASES[(i+1)%CASES.length];if(e.key==="ArrowLeft")next=CASES[(i+CASES.length-1)%CASES.length];if(e.key==="Home")next=CASES[0];if(e.key==="End")next=CASES.at(-1);if(next){e.preventDefault();selectCase(next);$("#tab-"+next).focus();}});}
 $("#seed-form").addEventListener("submit",event=>{
   event.preventDefault();
   try{replay({seed:Number($("#trialSeed").value)});}
