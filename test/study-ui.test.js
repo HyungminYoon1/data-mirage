@@ -41,11 +41,19 @@ test('edge DOM double: invalid second field leaves attempt open then wrong first
   const stats=a.stats();a.submit();assert.equal(a.stats(),stats);
   a.button('개념 학습').click();a.button('문제 풀기').click();assert.equal(a.stats(),stats);
 });
-test('edge DOM double: review retains twelve recent solutions and next resets scratch',t=>{
+test('edge DOM double: review keeps twelve recent solutions and clears notes only after approval',t=>{
   const a=setup(t),scratch=a.root.querySelectorAll('textarea')[0];
+  const old=globalThis.confirm;
+  t.after(()=>{if(old===undefined)delete globalThis.confirm;else globalThis.confirm=old;});
+  let prompts=0;
+  globalThis.confirm=()=>++prompts%2===0;
   for(let n=1;n<=13;n++){scratch.value='calculation';a.inputs().forEach(i=>i.value='999');a.submit();
     const container=a.root.querySelectorAll('.problem-review')[0].children[1];assert.equal(container.children.length,Math.min(n,12));
-    a.button('다음 문제 →').click();assert.equal(scratch.value,'');
+    const next=a.button('다음 문제 →'),prompt=a.prompt();
+    next.click();
+    assert.equal(a.prompt(),prompt);assert.equal(scratch.value,'calculation');
+    assert.equal(document.activeElement,scratch);
+    next.click();assert.equal(scratch.value,'');assert.equal(prompts,2*n);
   }
   assert.match(a.stats(),/13문제 제출/);
 });

@@ -70,7 +70,13 @@ export function mountStudy(root,{randomSeed,onExperiment}){
     if(!outcome&&fields.querySelector('[aria-invalid="true"]'))validateAnswers(fields.querySelectorAll('input'));
   });
   function answerComparison(rows){const list=make('ul','answer-comparison');for(const r of rows)list.append(make('li',null,`${r.label} · ${r.correct?'맞음':'다시 확인'} · 내 답 ${r.input} / 기준값 ${Number(r.value.toFixed(6))}`));return list;}
-  function nextAfter(expected){return ()=>{if(challenge===expected && outcome)nextProblem();};}
+  function nextAfter(expected){
+    return ()=>{
+      if(challenge!==expected || !outcome)return;
+      if(!canReplace()){scratch.focus();return;}
+      nextProblem();
+    };
+  }
   form.addEventListener('submit',e=>{e.preventDefault();if(!challenge||outcome)return;const inputs=[...fields.querySelectorAll('input')];
     const invalid=validateAnswers(inputs);
     if(invalid){invalid.focus();return;}

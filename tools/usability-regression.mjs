@@ -29,4 +29,33 @@ export const checks = {
     await submit();
     assert.match(await page.innerText(".problem-stats"), /2문제 제출/);
   },
+  async I03(page) {
+    await page.getByRole("button", { name: "문제 풀기", exact: true }).click();
+    const memo = page.locator(".problem-notebook textarea");
+    await page.click(".problem-notebook summary");
+    for (const before of [true, false]) {
+      const question = await page.innerText(".problem-prompt");
+      for (const input of await page.locator(".problem-fields input").all()) await input.fill("0");
+      if (before) await memo.fill("계산 과정");
+      await page.click(".problem-form button");
+      if (!before) await memo.fill("계산 과정");
+      const next = page.getByRole("button", { name: "다음 문제 →" });
+      const stats = await page.innerText(".problem-stats");
+      const prompts = [];
+      page.removeAllListeners("dialog");
+      page.on("dialog", dialog => {
+        prompts.push(dialog.message());
+        return prompts.length === 1 ? dialog.dismiss() : dialog.accept();
+      });
+      await next.click();
+      assert.equal(await memo.inputValue(), "계산 과정");
+      assert.equal(await page.innerText(".problem-prompt"), question);
+      assert(await memo.evaluate(e => e === document.activeElement));
+      await next.click();
+      assert.equal(prompts.length, 2);
+      assert.equal(await memo.inputValue(), "");
+      assert.notEqual(await page.innerText(".problem-prompt"), question);
+      assert.equal(await page.innerText(".problem-stats"), stats);
+    }
+  },
 };
