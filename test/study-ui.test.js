@@ -10,6 +10,8 @@ class Element{
   prepend(...children){this.children.unshift(...children);}
   replaceChildren(...children){this.children=[];this._text='';if(this.tagName==='select')this.value='';this.append(...children);}
   setAttribute(k,v){this.attributes[k]=String(v);}
+  getAttribute(k){return this.attributes[k]??null;}
+  focus(){document.activeElement=this;}
   removeAttribute(k){delete this.attributes[k];}
   addEventListener(k,v){this.events[k]=v;}
   querySelectorAll(s){return this.children.flatMap(c=>[...(s===c.tagName||s==='.'+c.className?[c]:[]),...c.querySelectorAll(s)]);}
@@ -32,6 +34,9 @@ test('edge DOM double: stale next after navigation cannot discard an active prob
 test('edge DOM double: invalid second field leaves attempt open then wrong first submission closes once',t=>{
   const a=setup(t);a.inputs()[0].value='999';a.inputs()[1].value='1/0';a.submit();
   assert.match(a.stats(),/0문제 제출/);assert.ok(a.inputs().every(i=>!i.disabled));
+  assert.equal(document.activeElement,a.inputs()[1]);
+  assert.equal(a.inputs()[0].getAttribute('aria-invalid'),null);
+  assert.equal(a.inputs()[1].getAttribute('aria-invalid'),'true');
   a.inputs()[1].value='999';a.submit();assert.ok(a.inputs().every(i=>i.disabled));assert.match(a.stats(),/1문제 제출/);
   const stats=a.stats();a.submit();assert.equal(a.stats(),stats);
   a.button('개념 학습').click();a.button('문제 풀기').click();assert.equal(a.stats(),stats);

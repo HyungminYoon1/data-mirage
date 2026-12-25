@@ -1,5 +1,5 @@
 import {LESSONS,LEVELS,SYMBOLS,CASES} from './curriculum.js';
-import {TYPES,problem,grade} from './problem-bank.js';
+import {TYPES,problem,grade,numericAnswer} from './problem-bank.js';
 const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const btn=(text,fn,cls)=>{const b=make('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
 const link=(label,url)=>{const a=make('a',null,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
@@ -52,9 +52,29 @@ export function mountStudy(root,{randomSeed,onExperiment}){
     question.replaceChildren(make('p','eyebrow',LEVELS[candidate.level]),make('h3',null,candidate.title),make('p','problem-prompt',candidate.prompt));
     fields.replaceChildren();candidate.fields.forEach((f,i)=>{const label=make('label',null,`${i+1}. ${f.label}`),input=make('input');input.type='text';input.name=`answer-${i}`;input.maxLength=48;input.autocomplete='off';input.setAttribute('aria-label',f.label);label.append(input);fields.append(label);});result.replaceChildren();submit.disabled=false;stats.textContent=`이번 화면 · ${submitted}문제 제출 / ${correct}문제 모두 정답`;
   }
+  function validateAnswers(inputs){
+    let first, message;
+    for(const input of inputs){
+      try{
+        numericAnswer(input.value);
+        input.removeAttribute('aria-invalid');
+      }catch(error){
+        input.setAttribute('aria-invalid','true');
+        if(!first){first=input;message=error.message;}
+      }
+    }
+    result.textContent=first ? first.getAttribute('aria-label')+' · '+message : '';
+    return first;
+  }
+  fields.addEventListener('input',()=>{
+    if(!outcome&&fields.querySelector('[aria-invalid="true"]'))validateAnswers(fields.querySelectorAll('input'));
+  });
   function answerComparison(rows){const list=make('ul','answer-comparison');for(const r of rows)list.append(make('li',null,`${r.label} · ${r.correct?'맞음':'다시 확인'} · 내 답 ${r.input} / 기준값 ${Number(r.value.toFixed(6))}`));return list;}
   function nextAfter(expected){return ()=>{if(challenge===expected && outcome)nextProblem();};}
-  form.addEventListener('submit',e=>{e.preventDefault();if(!challenge||outcome)return;const inputs=[...fields.querySelectorAll('input')];try{outcome=grade(challenge,inputs.map(i=>i.value));inputs.forEach((i,k)=>{i.disabled=true;i.removeAttribute('aria-invalid');i.dataset.correct=String(outcome.checks[k]);});submit.disabled=true;submitted++;if(outcome.correct)correct++;stats.textContent=`이번 화면 · ${submitted}문제 제출 / ${correct}문제 모두 정답`;result.replaceChildren(make('h3',null,outcome.correct?'두 답을 모두 맞혔습니다.':'풀이를 비교해보세요.'));const comparison=outcome.fields.map((f,k)=>({...f,input:inputs[k].value,correct:outcome.checks[k]}));const list=make('ol');outcome.steps.forEach(s=>list.append(make('li',null,s)));result.append(answerComparison(comparison),list,btn('다음 문제 →',nextAfter(challenge),'study-primary'));review.unshift({title:challenge.title,prompt:challenge.prompt,correct:outcome.correct,steps:outcome.steps,comparison});review.length=Math.min(review.length,12);reviewList.replaceChildren(...review.map(r=>{const d=make('details');d.append(make('summary',null,(r.correct?'정답 · ':'복습 · ')+r.title),make('p',null,r.prompt),answerComparison(r.comparison));const s=make('ol');r.steps.forEach(t=>s.append(make('li',null,t)));d.append(s);return d;}));}catch(err){result.textContent=err.message;inputs.forEach(i=>{if(!i.value.trim())i.setAttribute('aria-invalid','true');});}});
+  form.addEventListener('submit',e=>{e.preventDefault();if(!challenge||outcome)return;const inputs=[...fields.querySelectorAll('input')];
+    const invalid=validateAnswers(inputs);
+    if(invalid){invalid.focus();return;}
+    try{outcome=grade(challenge,inputs.map(i=>i.value));inputs.forEach((i,k)=>{i.disabled=true;i.removeAttribute('aria-invalid');i.dataset.correct=String(outcome.checks[k]);});submit.disabled=true;submitted++;if(outcome.correct)correct++;stats.textContent=`이번 화면 · ${submitted}문제 제출 / ${correct}문제 모두 정답`;result.replaceChildren(make('h3',null,outcome.correct?'두 답을 모두 맞혔습니다.':'풀이를 비교해보세요.'));const comparison=outcome.fields.map((f,k)=>({...f,input:inputs[k].value,correct:outcome.checks[k]}));const list=make('ol');outcome.steps.forEach(s=>list.append(make('li',null,s)));result.append(answerComparison(comparison),list,btn('다음 문제 →',nextAfter(challenge),'study-primary'));review.unshift({title:challenge.title,prompt:challenge.prompt,correct:outcome.correct,steps:outcome.steps,comparison});review.length=Math.min(review.length,12);reviewList.replaceChildren(...review.map(r=>{const d=make('details');d.append(make('summary',null,(r.correct?'정답 · ':'복습 · ')+r.title),make('p',null,r.prompt),answerComparison(r.comparison));const s=make('ol');r.steps.forEach(t=>s.append(make('li',null,t)));d.append(s);return d;}));}catch(err){result.textContent=err.message;}});
   levelSelect.addEventListener('change',()=>{
     if(!canReplace()){levelSelect.value=selectedLevel;return;}
     updateTypes();nextProblem();
