@@ -2,6 +2,21 @@
 import assert from "node:assert/strict";
 
 export const checks = {
+  async J05(page) {
+    await page.getByRole("button", {name:/보조 실험/}).click();
+    const tab = page.locator("#tab-simpson");
+    await tab.click();
+    await page.click("#startExercise");
+    const prompt = await page.innerText("#exercisePrompt");
+    await page.fill("#exerciseInput", "47");
+    await tab.click();
+    await tab.press("Enter");
+    assert.ok(await page.isVisible("#exerciseForm"));
+    assert.equal(await page.inputValue("#exerciseInput"), "47");
+    assert.equal(await page.innerText("#exercisePrompt"), prompt);
+    await page.click("#startExercise");
+    assert.equal(await page.inputValue("#exerciseInput"), "");
+  },
   async H13(page) {
     await page.getByRole("button",{name:"문제 풀기",exact:true}).click();
     const fields = page.locator(".problem-fields input");

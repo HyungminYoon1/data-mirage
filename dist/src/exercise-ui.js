@@ -50,7 +50,10 @@ export function createExercises(randomSeed) {
     $("#exerciseResult").textContent="";$("#exerciseInput").value="";
     $("#exerciseInput").removeAttribute("aria-invalid");
   }
-  function select(mission){active=mission;reset();recordStatus();}
+  function select(mission){
+    if(mission!==active){active=mission;reset();}
+    recordStatus();
+  }
   $("#startExercise").addEventListener("click",()=>{
     reset();challenge=exercise(active,randomSeed());
     $("#exercisePrompt").textContent=challenge.prompt;$("#exerciseUnit").textContent=challenge.unit;
