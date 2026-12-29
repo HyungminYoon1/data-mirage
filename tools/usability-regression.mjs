@@ -2,6 +2,27 @@
 import assert from "node:assert/strict";
 
 export const checks = {
+  async K08(page) {
+    await page.getByRole("button",{name:/보조 실험/}).first().click();
+    await page.click("#tab-simpson");
+    await page.click("#startExercise");
+    const prompt = await page.innerText("#exercisePrompt");
+    await page.fill("#exerciseInput","47");
+    await page.press("#tab-simpson","ArrowRight");
+    assert.ok(await page.isHidden("#exerciseForm"));
+    await page.click("#startExercise");
+    await page.fill("#exerciseInput","18");
+    await page.press("#tab-hunt","ArrowLeft");
+    assert.equal(await page.inputValue("#exerciseInput"),"47");
+    assert.equal(await page.innerText("#exercisePrompt"),prompt);
+    await page.click("#submitExercise");
+    const result = await page.innerText("#exerciseResult");
+    await page.click("#tab-hunt");
+    assert.equal(await page.inputValue("#exerciseInput"),"18");
+    await page.click("#tab-simpson");
+    assert.equal(await page.innerText("#exerciseResult"),result);
+    assert.ok(await page.isDisabled("#submitExercise"));
+  },
   async J05(page) {
     await page.getByRole("button", {name:/보조 실험/}).click();
     const tab = page.locator("#tab-simpson");

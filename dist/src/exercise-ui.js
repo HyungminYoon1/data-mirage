@@ -50,8 +50,26 @@ export function createExercises(randomSeed) {
     $("#exerciseResult").textContent="";$("#exerciseInput").value="";
     $("#exerciseInput").removeAttribute("aria-invalid");
   }
+  // Keep one exercise per experiment in this tab, including grading and validation.
+  const sessions=new Map();
   function select(mission){
-    if(mission!==active){active=mission;reset();}
+    if(mission!==active){
+      if(challenge)sessions.set(active,{challenge,outcome,value:$("#exerciseInput").value,
+        invalid:$("#exerciseInput").hasAttribute("aria-invalid"),message:$("#exerciseResult").textContent});
+      active=mission;
+      reset();
+      const prior=sessions.get(active);
+      if(prior){
+        ({challenge,outcome}=prior);
+        $("#exercisePrompt").textContent=challenge.prompt;
+        $("#exerciseUnit").textContent=challenge.unit;
+        $("#exerciseForm").hidden=false;
+        $("#exerciseInput").value=prior.value;
+        $("#exerciseInput").disabled=$("#submitExercise").disabled=Boolean(outcome);
+        if(prior.invalid)$("#exerciseInput").setAttribute("aria-invalid","true");
+        $("#exerciseResult").textContent=prior.message;
+      }
+    }
     recordStatus();
   }
   $("#startExercise").addEventListener("click",()=>{
@@ -90,7 +108,7 @@ export function createExercises(randomSeed) {
         $("#exerciseResult").textContent="기록이 변경되어 삭제하지 않았습니다.";
         return;
       }
-      const cleared=clearAchievements(storage);reset();
+      const cleared=clearAchievements(storage);sessions.clear();reset();
       refresh();
       $("#exerciseResult").textContent=cleared.durable?(cleared.summary?"이 앱의 기록을 지웠습니다.":"문제 기록은 지웠으나 갤러리 요약을 갱신할 수 없습니다."):"기기 기록에 접근할 수 없습니다.";
     });
