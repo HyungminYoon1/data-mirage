@@ -99,6 +99,7 @@ export function createExercises(randomSeed) {
     }
   });
   $("#clearProgress").addEventListener("click",()=>{
+    $("#clearProgress").focus({preventScroll:true});
     refresh();
     const before=JSON.stringify({valid,completed});
     const label=valid?`실험 완료 기록 ${completed.length}개`:"읽을 수 없는 완료 기록";

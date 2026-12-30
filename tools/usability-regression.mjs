@@ -2,6 +2,27 @@
 import assert from "node:assert/strict";
 
 export const checks = {
+  async S02(page) {
+    await page.evaluate(()=>localStorage.setItem("data-mirage-achievements-v1",JSON.stringify({version:1,completed:["axis"]})));
+    await page.reload();
+    await page.getByRole("button",{name:/보조 실험/}).first().click();
+    const snapshot=()=>page.evaluate(()=>JSON.stringify(localStorage));
+    const saved=await snapshot();
+    for(const selector of ["#clearProgress"]) {
+      const opener=page.locator(selector).first();
+      for (const escape of [true,false]) {
+        // Model touch activation without implicit focus on WebKit.
+        await opener.evaluate(el=>{document.activeElement.blur();el.click();});
+        const dialog=page.locator("dialog[open]");
+        await dialog.waitFor();
+        if (escape) await page.keyboard.press("Escape");
+        else await dialog.getByRole("button",{name:"취소",exact:true}).click();
+        await dialog.waitFor({state:"detached"});
+        assert.equal(await opener.evaluate(el=>el===document.activeElement),true);
+        assert.ok(await snapshot()===saved,"Cancellation must leave the stored result intact");
+      }
+    }
+  },
   async K08(page) {
     await page.getByRole("button",{name:/보조 실험/}).first().click();
     await page.click("#tab-simpson");
