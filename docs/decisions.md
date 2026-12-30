@@ -98,3 +98,9 @@
 - Rationale: 계산/UI 분리를 더 분명히 하고 브라우저·Node 양쪽에서 같은 순수 결과를 사용합니다. 이력·시드·응답은 페이지 메모리만 사용하며 상태 보존을 위한 저장소·백엔드·외부 호출을 추가하지 않습니다. 자원 사용은 유한한 생성/반복 크기로 제한됩니다.
 - Affected: architecture.md, dist/src/math.js, dist/src/model.js, dist/src/ui.js, dist/src/statistics.js, dist/src/investigations.js, dist/src/app.js, tools/check.mjs, test/statistics.test.js, docs/verification.md.
 - Review: LCG는 보안용 난수가 아니며 이상적인 독립 표집의 수학적 보장을 시뮬레이션 자체가 증명하지 않습니다. 캐시는 새 시드/설정마다 교체되고 페이지가 닫히면 사라집니다. 저장/서버/외부 API 도입은 별도 승인 범위입니다. 이번 작업은 단일 에이전트·지정 저장소만 변경하며 커밋/푸시/배포/다른 에이전트 호출을 하지 않습니다. WebMCP·브라우저 런타임 검증은 별도 담당 QA에 남깁니다.
+
+## 2026-12-31 · 여러 탭에서 갤러리 완료 기록 보존
+
+여러 앱이 같은 갤러리 요약을 동시에 고치면 다른 앱의 완료 수가 누락될 수 있다. 앱별 요약 키를 따로 두는 방법은 기존 갤러리와 호환되지 않는다. `dist/src/progress.js`와 `dist/src/exercise-ui.js`에서 지원 브라우저의 공통 Web Lock으로 요약 갱신 순서를 맞춘다. 잠금 이름은 기존 요약 키 `web-lab-progress-v1`을 사용한다. 추가 데이터나 서버 요청은 없으며, 앱별 원본과 요약의 저장 성공 여부는 구분한다.
+
+잠금을 지원하지 않는 환경에서는 동시 변경이 충돌할 수 있다. 두 앱의 동시 완료와 한 앱의 초기화 뒤 다른 완료 수가 유지되는지 확인한다.

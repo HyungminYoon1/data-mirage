@@ -1,5 +1,5 @@
 import {exercise,submitExercise,awardAchievement,ACHIEVEMENTS} from "./exercises.js";
-import {OWN_KEY,browserStorage,readAchievements,saveAchievements,clearAchievements,syncSummary} from "./progress.js";
+import {withProgressLock,OWN_KEY,browserStorage,readAchievements,saveAchievements,clearAchievements,syncSummary} from "./progress.js";
 
 function confirmRemoval(message, remove) {
   if (!window.HTMLDialogElement?.prototype.showModal) {
@@ -31,7 +31,10 @@ const $=s=>document.querySelector(s);
 export function createExercises(randomSeed) {
   const storage=browserStorage(),loaded=readAchievements(storage);
   let valid=loaded.valid,completed=loaded.completed,challenge=null,outcome=null,active="axis";
-  if(loaded.valid)syncSummary(storage);
+  const locked=action=>withProgressLock(action,()=>{
+    $("#exerciseResult").textContent="기록을 갱신하지 못했습니다. 다시 시도하세요.";
+  });
+  if(loaded.valid)locked(()=>syncSummary(storage));
   function recordStatus(){
     $("#clearProgress").disabled=!storage || (!completed.length && valid);
     $("#exerciseProgress").textContent=`기기에 기록된 항목 ${completed.length}/${ACHIEVEMENTS.length}`;
@@ -87,10 +90,17 @@ export function createExercises(randomSeed) {
       let message=(outcome.correct?"맞습니다. ":"오답입니다. ")+outcome.explanation;
       refresh();
       if(outcome.correct&&!completed.includes(active)){
-        const next=awardAchievement([],outcome),saved=saveAchievements(storage,next);
-        if(saved.durable){completed=readAchievements(storage).completed;message+=" 항목을 기록했습니다.";}
-        else message+=" 기기에 저장할 수 없습니다.";
-        if(saved.durable&&!saved.summary)message+=" 갤러리 요약을 저장할 수 없습니다.";
+        const next=awardAchievement([],outcome), submitted=outcome;
+        $("#exerciseResult").textContent=message;
+        locked(()=>{
+          const saved=saveAchievements(storage,next);
+          if(saved.durable){completed=readAchievements(storage).completed;message+=" 항목을 기록했습니다.";}
+          else message+=" 기기에 저장할 수 없습니다.";
+          if(saved.durable&&!saved.summary)message+=" 갤러리 요약을 저장할 수 없습니다.";
+          if(outcome===submitted)$("#exerciseResult").textContent=message;
+          recordStatus();
+        });
+        return;
       }
       $("#exerciseResult").textContent=message;recordStatus();
     }catch{
@@ -103,7 +113,7 @@ export function createExercises(randomSeed) {
     refresh();
     const before=JSON.stringify({valid,completed});
     const label=valid?`실험 완료 기록 ${completed.length}개`:"읽을 수 없는 완료 기록";
-    confirmRemoval(label+" 전체를 지울까요?",()=>{
+    confirmRemoval(label+" 전체를 지울까요?",()=>locked(()=>{
       refresh();
       if (before!==JSON.stringify({valid,completed})) {
         $("#exerciseResult").textContent="기록이 변경되어 삭제하지 않았습니다.";
@@ -112,7 +122,7 @@ export function createExercises(randomSeed) {
       const cleared=clearAchievements(storage);sessions.clear();reset();
       refresh();
       $("#exerciseResult").textContent=cleared.durable?(cleared.summary?"이 앱의 기록을 지웠습니다.":"문제 기록은 지웠으나 갤러리 요약을 갱신할 수 없습니다."):"기기 기록에 접근할 수 없습니다.";
-    });
+    }));
   });
   recordStatus();
   return {select};
